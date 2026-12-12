@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment variables & secrets
+.env
+.env.local
+
+# Local database & storage artifacts
+app/storage/uploads/*
+!app/storage/uploads/.gitkeep
+app/storage/processed/*
+!app/storage/processed/.gitkeep
+storage/
+*.db
+*.sqlite
+*.sqlite3
+chroma/
