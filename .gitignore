@@ -38,3 +38,6 @@ backend/app/storage/processed/*
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Local Netlify folder
+.netlify
