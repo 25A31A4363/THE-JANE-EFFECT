@@ -1,0 +1,16 @@
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+.pytest_cache/
+app/storage/*.db
+app/storage/*.db-shm
+app/storage/*.db-wal
+app/storage/uploads/*
+!app/storage/uploads/.gitkeep
+app/storage/processed/*
+!app/storage/processed/.gitkeep
