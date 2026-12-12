@@ -97,6 +97,8 @@ def create_app() -> FastAPI:
             )
 
         response.headers["X-Request-ID"] = req_id
+        if request.headers.get("access-control-request-private-network") == "true":
+            response.headers["Access-Control-Allow-Private-Network"] = "true"
         return response
 
     app.include_router(system.router)
