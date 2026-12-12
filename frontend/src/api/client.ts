@@ -36,8 +36,22 @@ import type {
 } from "../types/api";
 
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000"
-).replace(/\/$/, "");
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.DEV ? "http://127.0.0.1:8000" : "")
+)
+  .trim()
+  .replace(/\/$/, "");
+
+function assertApiConfigured(): string {
+  if (!API_BASE_URL) {
+    throw new ApiError(
+      0,
+      "Production backend URL is not configured. Set VITE_API_BASE_URL (or VITE_API_URL) in Netlify environment variables."
+    );
+  }
+  return API_BASE_URL;
+}
 
 const TOKEN_STORAGE_KEY = "jane_effect_session";
 
@@ -112,6 +126,7 @@ export function saveStoredSession(session: StoredSession | null): void {
 let refreshPromise: Promise<string | null> | null = null;
 
 async function attemptTokenRefresh(): Promise<string | null> {
+  if (!API_BASE_URL) return null;
   const current = getStoredSession();
   if (!current?.refreshToken) return null;
 
@@ -172,18 +187,19 @@ async function request<T>(
     headers.set("Content-Type", "application/json");
   }
 
+  const baseUrl = assertApiConfigured();
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}${path}`, { ...rest, headers });
+    res = await fetch(`${baseUrl}${path}`, { ...rest, headers });
   } catch {
-    throw new ApiError(0, "Backend server is unreachable. Verify it is running at " + API_BASE_URL);
+    throw new ApiError(0, "Backend server is unreachable. Verify it is running at " + baseUrl);
   }
 
   if (res.status === 401 && !skipAuth && retryOn401) {
     const newToken = await attemptTokenRefresh();
     if (newToken) {
       headers.set("Authorization", `Bearer ${newToken}`);
-      res = await fetch(`${API_BASE_URL}${path}`, { ...rest, headers });
+      res = await fetch(`${baseUrl}${path}`, { ...rest, headers });
     } else {
       saveStoredSession(null);
       onUnauthorizedCallback?.();
@@ -202,12 +218,13 @@ async function request<T>(
 }
 
 export async function fetchAuthenticatedBytes(path: string, signal?: AbortSignal): Promise<Uint8Array> {
+  const baseUrl = assertApiConfigured();
   const sess = getStoredSession();
   const headers = new Headers();
   if (sess?.accessToken) {
     headers.set("Authorization", `Bearer ${sess.accessToken}`);
   }
-  const res = await fetch(`${API_BASE_URL}${path}`, { headers, signal });
+  const res = await fetch(`${baseUrl}${path}`, { headers, signal });
   if (!res.ok) {
     throw new ApiError(res.status, await parseErrorDetail(res));
   }
@@ -236,6 +253,7 @@ export async function streamChat(
   callbacks: StreamCallbacks,
   signal?: AbortSignal
 ): Promise<ChatResponse | null> {
+  const baseUrl = assertApiConfigured();
   const sess = getStoredSession();
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (sess?.accessToken) {
@@ -244,7 +262,7 @@ export async function streamChat(
 
   let res: Response;
   try {
-    res = await fetch(`${API_BASE_URL}/api/cases/${caseId}/chat/stream`, {
+    res = await fetch(`${baseUrl}/api/cases/${caseId}/chat/stream`, {
       method: "POST",
       headers,
       body: JSON.stringify({ ...body, stream: true }),
@@ -259,7 +277,7 @@ export async function streamChat(
     const newToken = await attemptTokenRefresh();
     if (newToken) {
       headers.Authorization = `Bearer ${newToken}`;
-      res = await fetch(`${API_BASE_URL}/api/cases/${caseId}/chat/stream`, {
+      res = await fetch(`${baseUrl}/api/cases/${caseId}/chat/stream`, {
         method: "POST",
         headers,
         body: JSON.stringify({ ...body, stream: true }),

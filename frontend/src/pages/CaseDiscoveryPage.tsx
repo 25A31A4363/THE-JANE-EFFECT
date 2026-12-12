@@ -103,7 +103,7 @@ export const CaseDiscoveryPage: React.FC = () => {
           <div className="surface-panel" style={{ padding: "1.5rem", borderColor: "#D90416", color: "#FCA5A5" }}>
             <div>Unable to load case registry. Verify the backend server is reachable.</div>
             <div className="mono-meta" style={{ marginTop: "0.5rem", color: "#A0A0A0" }}>
-              Target API: {API_BASE_URL} · {error instanceof Error ? error.message : "Request failed"}
+              Target API: {API_BASE_URL || "(not configured)"} · {error instanceof Error ? error.message : "Request failed"}
             </div>
           </div>
         ) : discoverable.length === 0 ? (
